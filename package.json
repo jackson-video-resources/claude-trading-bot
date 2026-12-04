@@ -1,7 +1,7 @@
 {
   "name": "claude-trading-bot",
   "version": "1.0.0",
-  "description": "Automated trading bot: Claude-built strategy, exchange candle data, BitGet execution",
+  "description": "Automated spot trading bot: Claude-built strategy, any ccxt-supported exchange",
   "main": "bot.js",
   "type": "module",
   "scripts": {
@@ -9,6 +9,7 @@
     "dev": "node bot.js"
   },
   "dependencies": {
+    "ccxt": "^4.5.96",
     "dotenv": "^16.4.5",
     "node-fetch": "^3.3.2"
   },

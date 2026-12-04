@@ -23,7 +23,7 @@ Select **System-generated API Keys**
 - **Key Permissions:**
   - **Read-Write** — select this
 - **Under Read-Write permissions, enable:**
-  - **Spot Trading** — ON ✓ (or Contract Trading for futures/perps)
+  - **Spot Trading** — ON ✓
   - **Withdrawals** — **OFF** — never turn this on
   - **Transfer** — OFF
 - **IP Restriction** — ON ✓
@@ -43,14 +43,14 @@ Your **API Key** and **Secret Key** appear on the confirmation screen.
 ## Paste into your .env
 
 ```
-BITGET_API_KEY=your_api_key_here
-BITGET_SECRET_KEY=your_secret_key_here
-BITGET_PASSPHRASE=
+API_KEY=your_api_key_here
+API_SECRET=your_secret_key_here
+API_PASSPHRASE=
 ```
 
-Leave `BITGET_PASSPHRASE` blank — Bybit doesn't use one.
+Leave `API_PASSPHRASE` blank — Bybit doesn't use one.
 
-Set `TRADE_MODE=spot` for spot trading or `TRADE_MODE=futures` for perpetuals.
+Set `EXCHANGE=bybit`. This bot trades spot only.
 
 ---
 

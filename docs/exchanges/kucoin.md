@@ -20,7 +20,7 @@
 - **Permissions:**
   - **General** — ON ✓
   - **Trade** — ON ✓
-  - **Futures** — ON ✓ (only if you're trading futures)
+  - **Futures** — OFF
   - **Transfer** — **OFF**
   - **Withdrawal** — **OFF** — never turn this on
 - **IP Whitelist** — ON ✓
@@ -40,16 +40,15 @@ Your **API Key** and **Secret** appear on screen.
 ## Paste into your .env
 
 ```
-BITGET_API_KEY=your_api_key_here
-BITGET_SECRET_KEY=your_secret_here
-BITGET_PASSPHRASE=your_passphrase_here
+API_KEY=your_api_key_here
+API_SECRET=your_secret_here
+API_PASSPHRASE=your_passphrase_here
 ```
 
-Set `TRADE_MODE=spot` for spot trading or `TRADE_MODE=futures` for futures/perps.
+Set `EXCHANGE=kucoin`. This bot trades spot only.
 
 ---
 
 ## Notes
 
-- KuCoin has both spot and futures accounts — make sure you're creating the API key in the right account context
-- KuCoin futures uses a separate sub-account — if you want to trade futures, you may need to create the API key from within the futures section
+- Create the key from your spot account; this bot trades spot only

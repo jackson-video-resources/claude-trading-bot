@@ -48,14 +48,14 @@ Your **API Key** and **API Secret** appear on screen after email confirmation.
 ## Paste into your .env
 
 ```
-BITGET_API_KEY=your_api_key_here
-BITGET_SECRET_KEY=your_api_secret_here
-BITGET_PASSPHRASE=
+API_KEY=your_api_key_here
+API_SECRET=your_api_secret_here
+API_PASSPHRASE=
 ```
 
-Leave `BITGET_PASSPHRASE` blank — Bitfinex doesn't use one.
+Leave `API_PASSPHRASE` blank — Bitfinex doesn't use one.
 
-Set `TRADE_MODE=spot`.
+Set `EXCHANGE=bitfinex`. This bot trades spot only.
 
 ---
 

@@ -21,7 +21,7 @@
 On the permissions screen:
 
 - **Enable Reading** — ON ✓
-- **Enable Spot & Margin Trading** — ON ✓ (or Futures Trading if using futures)
+- **Enable Spot & Margin Trading** — ON ✓
 - **Enable Withdrawals** — **OFF** — never turn this on
 - **Restrict access to trusted IPs only** — ON ✓
   - Click **Add IP**
@@ -42,14 +42,14 @@ You'll see your **API Key** and **Secret Key** on screen.
 ## Paste into your .env
 
 ```
-BITGET_API_KEY=your_api_key_here
-BITGET_SECRET_KEY=your_secret_key_here
-BITGET_PASSPHRASE=
+API_KEY=your_api_key_here
+API_SECRET=your_secret_key_here
+API_PASSPHRASE=
 ```
 
-Leave `BITGET_PASSPHRASE` blank — Binance doesn't use one.
+Leave `API_PASSPHRASE` blank — Binance doesn't use one.
 
-Set `TRADE_MODE=spot` for spot trading or `TRADE_MODE=futures` for futures.
+Set `EXCHANGE=binance`. This bot trades spot only.
 
 ---
 

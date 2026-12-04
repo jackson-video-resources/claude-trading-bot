@@ -42,14 +42,14 @@ Your **API Key** and **Private Key** appear on screen.
 ## Paste into your .env
 
 ```
-BITGET_API_KEY=your_api_key_here
-BITGET_SECRET_KEY=your_private_key_here
-BITGET_PASSPHRASE=
+API_KEY=your_api_key_here
+API_SECRET=your_private_key_here
+API_PASSPHRASE=
 ```
 
-Leave `BITGET_PASSPHRASE` blank — Kraken doesn't use one.
+Leave `API_PASSPHRASE` blank — Kraken doesn't use one.
 
-Set `TRADE_MODE=spot`.
+Set `EXCHANGE=kraken`. This bot trades spot only.
 
 ---
 
@@ -57,4 +57,3 @@ Set `TRADE_MODE=spot`.
 
 - Kraken has very granular permission controls — only enable exactly what you need
 - Kraken Pro (kraken.com/u/trade) offers lower fees and is the interface most traders use
-- Kraken does not currently support perpetuals for all regions

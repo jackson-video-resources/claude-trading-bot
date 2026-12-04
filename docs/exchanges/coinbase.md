@@ -43,16 +43,16 @@ Coinbase gives you a `.json` file download. Open it — you'll find:
 ## Paste into your .env
 
 ```
-BITGET_API_KEY=your_api_name_here
-BITGET_SECRET_KEY=your_private_key_here
-BITGET_PASSPHRASE=
+API_KEY=your_api_name_here
+API_SECRET=your_private_key_here
+API_PASSPHRASE=
 ```
 
 Paste the full private key including the `-----BEGIN EC PRIVATE KEY-----` and `-----END EC PRIVATE KEY-----` lines.
 
-Leave `BITGET_PASSPHRASE` blank.
+Leave `API_PASSPHRASE` blank.
 
-Set `TRADE_MODE=spot`.
+Set `EXCHANGE=coinbase`. This bot trades spot only.
 
 ---
 

@@ -1,10 +1,10 @@
 # Claude Trading Bot
 
-An automated trading bot you set up by talking to Claude Code. It pulls live candles from the exchange, checks your strategy, and only trades when every condition passes.
+An automated trading bot you set up by talking to Claude Code. It pulls live candles from your exchange, checks your strategy, and only trades when every condition passes. You choose your exchange: any spot exchange the `ccxt` library supports.
 
 [![Watch the video](https://img.youtube.com/vi/aDWJ6lLemJU/maxresdefault.jpg)](https://www.youtube.com/watch?v=aDWJ6lLemJU)
 
-> **December 2026:** this replaces an older repo of mine. It uses exchange market data only, for both the strategy check and the trade.
+> **December 2026:** this replaces an older repo of mine. It uses your exchange's market data only, for both the strategy check and the trade.
 
 ---
 
@@ -12,7 +12,7 @@ An automated trading bot you set up by talking to Claude Code. It pulls live can
 
 **Five things you get from this setup:**
 
-1. **Claude connected to your exchange** — reads live exchange candles and executes trades on BitGet automatically
+1. **Claude connected to your exchange** — reads live candles from your exchange and places trades on it automatically
 2. **A safety check** — every condition in your strategy must pass before a single trade goes through
 3. **24/7 cloud execution** — deploy to a Hostinger VPS and it runs on a schedule, even when your laptop is closed
 4. **Automatic tax accounting** — every trade logged to `trades.csv` with date, price, fees, and net amount, ready for your accountant
@@ -29,12 +29,12 @@ Here's what it does when you run it:
 | Step | What Claude does |
 |------|-----------------|
 | 1 | Reads your `rules.json` strategy |
-| 2 | Pulls live candles from Binance's free public market API |
+| 2 | Pulls live candles from your exchange's free public market data |
 | 3 | Calculates MACD from raw candle data |
 | 4 | Evaluates market bias (bullish / bearish / neutral) |
 | 4b | Checks trade limits — daily cap and max trade size |
 | 5 | Runs the safety check — every entry condition checked |
-| 6 | Executes the trade via BitGet if all conditions pass |
+| 6 | Places a spot market buy on your exchange if all conditions pass |
 | 7 | Logs the trade to `trades.csv` — date, price, fees, net amount (tax-ready) |
 | 8 | Saves full decision log to `safety-check-log.json` |
 
@@ -48,7 +48,7 @@ If anything fails the safety check, it stops and tells you exactly which conditi
 
 Copy the entire contents of [`prompts/02-one-shot-trade.md`](prompts/02-one-shot-trade.md) and paste it into your Claude Code terminal.
 
-That's it. Claude acts as your onboarding agent — it clones the repo, walks you through connecting BitGet, sets your trading preferences, optionally builds a strategy from a YouTube channel, deploys it to a Hostinger VPS, and runs the bot for the first time. Every step is interactive. It pauses when it needs something from you and handles everything else automatically.
+That's it. Claude acts as your onboarding agent — it clones the repo, asks which exchange you use, walks you through connecting it, sets your trading preferences, optionally builds a strategy from a YouTube channel, deploys it to a Hostinger VPS, and runs the bot for the first time. Every step is interactive. It pauses when it needs something from you and handles everything else automatically.
 
 ---
 
@@ -59,7 +59,7 @@ For anyone who wants to understand the steps manually, or troubleshoot a specifi
 ### Prerequisites
 
 - **Claude Code** installed and running
-- **A BitGet account** — [sign up here]([https://partner.bitget.com/bg/LewisJackson](https://bonus.bitget.com/LewisJackson)) for a $1,000 bonus on your first deposit
+- **An account on a spot exchange of your choice**, only needed for live trading. Practice (paper) mode needs no account or keys
 - **Node.js 18+** — check with `node --version`
 
 ---
@@ -80,7 +80,7 @@ cd claude-trading-bot
 
 ---
 
-### Add your BitGet API credentials
+### Set your exchange and API credentials
 
 **Mac / Linux:**
 ```bash
@@ -92,12 +92,14 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
-Open `.env` and fill in:
+Open `.env` and fill in. `EXCHANGE` is your exchange's `ccxt` id (lowercase, for example `kraken`, `okx` or `coinbase`). Keys are only needed when you turn paper trading off. The old `BITGET_*` key names still work as a fallback.
 
 ```
-BITGET_API_KEY=your_api_key_here
-BITGET_SECRET_KEY=your_secret_key_here
-BITGET_PASSPHRASE=your_passphrase_here
+EXCHANGE=your_exchange_id
+API_KEY=your_api_key_here
+API_SECRET=your_api_secret_here
+API_PASSPHRASE=
+PAPER_TRADING=true
 PORTFOLIO_VALUE_USD=1000
 MAX_TRADE_SIZE_USD=100
 MAX_TRADES_PER_DAY=3
@@ -105,22 +107,9 @@ MAX_TRADES_PER_DAY=3
 
 **Getting your API key:**
 
-Step-by-step guides for all supported exchanges:
+Per-exchange reference guides are in [docs/exchanges](docs/exchanges/README.md), listed alphabetically: Binance, Bitfinex, BitGet, Bybit, Coinbase Advanced, Gate.io, Kraken, KuCoin, MEXC, OKX. If your exchange isn't listed, its own help pages cover API keys.
 
-| Exchange | Guide |
-|----------|-------|
-| BitGet *(used in the video)* | [docs/exchanges/bitget.md](docs/exchanges/bitget.md) |
-| Binance | [docs/exchanges/binance.md](docs/exchanges/binance.md) |
-| Bybit | [docs/exchanges/bybit.md](docs/exchanges/bybit.md) |
-| OKX | [docs/exchanges/okx.md](docs/exchanges/okx.md) |
-| Coinbase Advanced | [docs/exchanges/coinbase.md](docs/exchanges/coinbase.md) |
-| Kraken | [docs/exchanges/kraken.md](docs/exchanges/kraken.md) |
-| KuCoin | [docs/exchanges/kucoin.md](docs/exchanges/kucoin.md) |
-| Gate.io | [docs/exchanges/gateio.md](docs/exchanges/gateio.md) |
-| MEXC | [docs/exchanges/mexc.md](docs/exchanges/mexc.md) |
-| Bitfinex | [docs/exchanges/bitfinex.md](docs/exchanges/bitfinex.md) |
-
-Two rules that apply to every exchange — **withdrawals OFF, IP whitelist ON**.
+Rules that apply to every exchange: **spot trading permission ON, withdrawals OFF, IP whitelist ON** if you know your IP.
 
 ---
 
@@ -136,7 +125,7 @@ node bot.js
 
 The local setup runs when your laptop is open. A Hostinger VPS lets the bot check for setups around the clock — even while you sleep.
 
-> **Note:** The cloud runs exactly the same code as your laptop: Binance's free market API for candles, BitGet for orders.
+> **Note:** The cloud runs exactly the same code as your laptop: your exchange's public market data for candles, and your exchange for orders.
 
 ### 1. Get a VPS
 
@@ -164,9 +153,10 @@ Create a `.env` file on the VPS with everything from `.env.example`:
 
 | Variable | Example |
 |----------|---------|
-| `BITGET_API_KEY` | your key |
-| `BITGET_SECRET_KEY` | your secret |
-| `BITGET_PASSPHRASE` | your passphrase |
+| `EXCHANGE` | your exchange's ccxt id |
+| `API_KEY` | your key |
+| `API_SECRET` | your secret |
+| `API_PASSPHRASE` | your passphrase, if your exchange uses one |
 | `PORTFOLIO_VALUE_USD` | 1000 |
 | `MAX_TRADE_SIZE_USD` | 100 |
 | `MAX_TRADES_PER_DAY` | 3 |
@@ -205,7 +195,7 @@ The example `rules.json` uses the van de Poppe + Tone Vays BTC strategy. To buil
 | File | What it does |
 |------|-------------|
 | `rules.json` | Your strategy — indicators, entry rules, risk rules |
-| `.env` | Your BitGet credentials (gitignored — never commits) |
+| `.env` | Your exchange and credentials (gitignored — never commits) |
 | `prompts/01-extract-strategy.md` | Build rules.json from trader transcripts |
 | `prompts/02-one-shot-trade.md` | **The one-shot prompt — paste this to trade** |
 | `safety-check-log.json` | Auto-generated log of every trade decision |
@@ -221,7 +211,7 @@ Every trade the bot places is automatically written to `trades.csv` with the col
 |--------|-------------|
 | Date | ISO date of the trade |
 | Time | UTC time |
-| Exchange | BitGet |
+| Exchange | Your exchange's name |
 | Symbol | e.g. BTCUSDT |
 | Side | Buy / Sell |
 | Quantity | Units traded |
@@ -253,6 +243,7 @@ Every condition in your `entry_rules` must pass before a trade goes through. One
 Additional guardrails that apply regardless of strategy:
 - Maximum trade size capped at `MAX_TRADE_SIZE_USD` in `.env`
 - Maximum trades per day capped at `MAX_TRADES_PER_DAY` in `.env`
+- Spot only: the bot only ever buys, and a bearish setup is blocked
 - Position sizing calculated from your portfolio value — max 1% risk per trade
 - Every decision logged to `safety-check-log.json` with exact indicator values
 - Every executed trade recorded in `trades.csv` for accounting
@@ -266,4 +257,3 @@ This repo isn't affiliated with any charting platform or exchange.
 ## Resources
 
 - [Apify](https://apify.com?fpr=3ly3yd) — search actor store for "YouTube Transcript Scraper"
-- [BitGet — $1,000 bonus on first deposit]([https://partner.bitget.com/bg/LewisJackson](https://bonus.bitget.com/LewisJackson))

@@ -1,9 +1,12 @@
 /**
  * Claude Trading Bot
  *
- * Pulls candle data from Binance's free public market API, calculates the
- * indicators in rules.json, runs the safety check and executes via BitGet
- * if every condition passes. The same code runs locally and in the cloud.
+ * Works with any spot exchange the ccxt library supports. You pick yours once
+ * with EXCHANGE=<id> in .env (for example kraken, okx, coinbase). Candles come
+ * from that same exchange's public market data, the bot calculates the
+ * indicators in rules.json, runs the safety check and places a market buy on
+ * your exchange if every condition passes. The same code runs locally and in
+ * the cloud.
  *
  * Local: node bot.js
  * Cloud: schedule node bot.js with cron on a VPS (see README)
@@ -11,26 +14,28 @@
 
 import "dotenv/config";
 import { readFileSync, writeFileSync, existsSync, appendFileSync } from "fs";
-import crypto from "crypto";
 import { execSync } from "child_process";
+import ccxt from "ccxt";
 
 // ─── Onboarding ───────────────────────────────────────────────────────────────
 
-function checkOnboarding() {
-  const required = ["BITGET_API_KEY", "BITGET_SECRET_KEY", "BITGET_PASSPHRASE"];
-  const missing = required.filter((k) => !process.env[k]);
+function stop(message) {
+  console.log(`\n⚠️  ${message}\n`);
+  process.exit(1);
+}
 
-  if (!existsSync(".env")) {
-    console.log(
-      "\n⚠️  No .env file found — opening it for you to fill in...\n",
-    );
+function checkOnboarding() {
+  if (!existsSync(".env") && !process.env.EXCHANGE) {
     writeFileSync(
       ".env",
       [
-        "# BitGet credentials",
-        "BITGET_API_KEY=",
-        "BITGET_SECRET_KEY=",
-        "BITGET_PASSPHRASE=",
+        "# Your exchange: any id the ccxt library supports for spot (e.g. kraken, okx, coinbase)",
+        "EXCHANGE=",
+        "",
+        "# API keys (not needed while PAPER_TRADING=true)",
+        "API_KEY=",
+        "API_SECRET=",
+        "API_PASSPHRASE=",
         "",
         "# Trading config",
         "PORTFOLIO_VALUE_USD=1000",
@@ -44,20 +49,24 @@ function checkOnboarding() {
     try {
       execSync("open .env");
     } catch {}
-    console.log(
-      "Fill in your BitGet credentials in .env then re-run: node bot.js\n",
-    );
-    process.exit(0);
+    stop("No .env found. I made one: set EXCHANGE to your exchange's ccxt id, then re-run: node bot.js");
   }
 
-  if (missing.length > 0) {
-    console.log(`\n⚠️  Missing credentials in .env: ${missing.join(", ")}`);
-    console.log("Opening .env for you now...\n");
-    try {
-      execSync("open .env");
-    } catch {}
-    console.log("Add the missing values then re-run: node bot.js\n");
-    process.exit(0);
+  if (!CONFIG.exchangeId) {
+    stop("EXCHANGE is not set in .env. Set it to your exchange's ccxt id (for example EXCHANGE=kraken), then re-run: node bot.js");
+  }
+
+  if (CONFIG.tradeMode !== "spot") {
+    stop("This bot trades spot only. Remove TRADE_MODE or set TRADE_MODE=spot.");
+  }
+
+  if (!CONFIG.paperTrading) {
+    const missing = [];
+    if (!CONFIG.apiKey) missing.push("API_KEY");
+    if (!CONFIG.apiSecret) missing.push("API_SECRET");
+    if (missing.length > 0) {
+      stop(`Live trading needs ${missing.join(" and ")} in .env. Add them, or set PAPER_TRADING=true to practise.`);
+    }
   }
 
   // Always print the CSV location so users know where to find their trade log
@@ -79,12 +88,11 @@ const CONFIG = {
   maxTradesPerDay: parseInt(process.env.MAX_TRADES_PER_DAY || "3"),
   paperTrading: process.env.PAPER_TRADING !== "false",
   tradeMode: process.env.TRADE_MODE || "spot",
-  bitget: {
-    apiKey: process.env.BITGET_API_KEY,
-    secretKey: process.env.BITGET_SECRET_KEY,
-    passphrase: process.env.BITGET_PASSPHRASE,
-    baseUrl: process.env.BITGET_BASE_URL || "https://api.bitget.com",
-  },
+  exchangeId: (process.env.EXCHANGE || "").trim().toLowerCase(),
+  // BITGET_* names still work so existing setups keep running
+  apiKey: process.env.API_KEY || process.env.BITGET_API_KEY,
+  apiSecret: process.env.API_SECRET || process.env.BITGET_SECRET_KEY,
+  apiPassphrase: process.env.API_PASSPHRASE || process.env.BITGET_PASSPHRASE,
 };
 
 const LOG_FILE = "safety-check-log.json";
@@ -107,35 +115,62 @@ function countTodaysTrades(log) {
   ).length;
 }
 
-// ─── Market Data (Binance public API — free, no auth) ───────────────────────
+// ─── Exchange (ccxt) ─────────────────────────────────────────────────────────
 
-async function fetchCandles(symbol, interval, limit = 100) {
-  // Map our timeframe format to Binance interval format
-  const intervalMap = {
-    "1m": "1m",
-    "3m": "3m",
-    "5m": "5m",
-    "15m": "15m",
-    "30m": "30m",
-    "1H": "1h",
-    "4H": "4h",
-    "1D": "1d",
-    "1W": "1w",
-  };
-  const binanceInterval = intervalMap[interval] || "1m";
+let exchange;
 
-  const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${binanceInterval}&limit=${limit}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Binance API error: ${res.status}`);
-  const data = await res.json();
+async function connectExchange() {
+  if (!ccxt.exchanges.includes(CONFIG.exchangeId)) {
+    stop(`"${CONFIG.exchangeId}" is not an exchange id the ccxt library knows. Check the spelling (ids are lowercase, e.g. kraken, okx, coinbase).`);
+  }
+  exchange = new ccxt[CONFIG.exchangeId]({
+    enableRateLimit: true,
+    options: { defaultType: "spot" },
+    ...(!CONFIG.paperTrading && {
+      apiKey: CONFIG.apiKey,
+      secret: CONFIG.apiSecret,
+      ...(CONFIG.apiPassphrase && { password: CONFIG.apiPassphrase }),
+    }),
+  });
+  if (!exchange.has.fetchOHLCV) {
+    stop(`${exchange.name} does not offer public candles through ccxt, so this bot cannot use it.`);
+  }
+  if (!exchange.has.createMarketOrder) {
+    stop(`${exchange.name} does not offer spot market orders through ccxt, so this bot cannot use it.`);
+  }
+  await exchange.loadMarkets();
+  CONFIG.market = resolveMarket(CONFIG.symbol);
+}
 
+// Accepts BTCUSDT, BTC/USDT or BTC-USDT and finds the spot pair on this exchange
+function resolveMarket(symbol) {
+  const squash = (s) => s.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  const want = squash(symbol);
+  const found = Object.values(exchange.markets).find(
+    (m) => m.spot && m.active !== false && (squash(m.symbol) === want || squash(m.id) === want),
+  );
+  if (!found) {
+    stop(`${exchange.name} has no spot pair for SYMBOL=${symbol}. Set SYMBOL to a pair it lists (for example BTC/USD or BTC/USDT).`);
+  }
+  return found;
+}
+
+// ─── Market Data (your exchange's public candles — free, no auth) ───────────
+
+async function fetchCandles(interval, limit = 500) {
+  const intervalMap = { "1H": "1h", "4H": "4h", "1D": "1d", "1W": "1w" };
+  const tf = intervalMap[interval] || interval;
+  if (!exchange.timeframes || !exchange.timeframes[tf]) {
+    stop(`${exchange.name} has no ${interval} candles. Set TIMEFRAME to one of: ${Object.keys(exchange.timeframes || {}).join(", ")}.`);
+  }
+  const data = await exchange.fetchOHLCV(CONFIG.market.symbol, tf, undefined, limit);
   return data.map((k) => ({
     time: k[0],
-    open: parseFloat(k[1]),
-    high: parseFloat(k[2]),
-    low: parseFloat(k[3]),
-    close: parseFloat(k[4]),
-    volume: parseFloat(k[5]),
+    open: k[1],
+    high: k[2],
+    low: k[3],
+    close: k[4],
+    volume: k[5],
   }));
 }
 
@@ -322,56 +357,15 @@ function checkTradeLimits(log) {
   return true;
 }
 
-// ─── BitGet Execution ────────────────────────────────────────────────────────
+// ─── Order Execution (spot market buy) ───────────────────────────────────────
 
-function signBitGet(timestamp, method, path, body = "") {
-  const message = `${timestamp}${method}${path}${body}`;
-  return crypto
-    .createHmac("sha256", CONFIG.bitget.secretKey)
-    .update(message)
-    .digest("base64");
-}
-
-async function placeBitGetOrder(symbol, side, sizeUSD, price) {
-  const quantity = (sizeUSD / price).toFixed(6);
-  const timestamp = Date.now().toString();
-  const path =
-    CONFIG.tradeMode === "spot"
-      ? "/api/v2/spot/trade/placeOrder"
-      : "/api/v2/mix/order/placeOrder";
-
-  const body = JSON.stringify({
-    symbol,
-    side,
-    orderType: "market",
-    quantity,
-    ...(CONFIG.tradeMode === "futures" && {
-      productType: "USDT-FUTURES",
-      marginMode: "isolated",
-      marginCoin: "USDT",
-    }),
-  });
-
-  const signature = signBitGet(timestamp, "POST", path, body);
-
-  const res = await fetch(`${CONFIG.bitget.baseUrl}${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "ACCESS-KEY": CONFIG.bitget.apiKey,
-      "ACCESS-SIGN": signature,
-      "ACCESS-TIMESTAMP": timestamp,
-      "ACCESS-PASSPHRASE": CONFIG.bitget.passphrase,
-    },
-    body,
-  });
-
-  const data = await res.json();
-  if (data.code !== "00000") {
-    throw new Error(`BitGet order failed: ${data.msg}`);
+async function placeBuyOrder(sizeUSD, price) {
+  const symbol = CONFIG.market.symbol;
+  if (exchange.has.createMarketBuyOrderWithCost) {
+    return exchange.createMarketBuyOrderWithCost(symbol, sizeUSD);
   }
-
-  return data.data;
+  const amount = parseFloat(exchange.amountToPrecision(symbol, sizeUSD / price));
+  return exchange.createOrder(symbol, "market", "buy", amount);
 }
 
 // ─── Tax CSV Logging ─────────────────────────────────────────────────────────
@@ -449,7 +443,7 @@ function writeTradeCsv(logEntry) {
   const row = [
     date,
     time,
-    "BitGet",
+    exchange ? exchange.name : CONFIG.exchangeId,
     logEntry.symbol,
     side,
     quantity,
@@ -502,6 +496,7 @@ function generateTaxSummary() {
 
 async function run() {
   checkOnboarding();
+  await connectExchange();
   initCsv();
   console.log("═══════════════════════════════════════════════════════════");
   console.log("  Claude Trading Bot");
@@ -514,7 +509,8 @@ async function run() {
   // Load strategy
   const rules = JSON.parse(readFileSync("rules.json", "utf8"));
   console.log(`\nStrategy: ${rules.strategy.name}`);
-  console.log(`Symbol: ${CONFIG.symbol} | Timeframe: ${CONFIG.timeframe}`);
+  console.log(`Exchange: ${exchange.name}`);
+  console.log(`Symbol: ${CONFIG.market.symbol} | Timeframe: ${CONFIG.timeframe}`);
 
   // Load log and check daily limits
   const log = loadLog();
@@ -525,8 +521,8 @@ async function run() {
   }
 
   // Fetch candle data — need enough for EMA(8) + full session for VWAP
-  console.log("\n── Fetching market data from Binance ───────────────────\n");
-  const candles = await fetchCandles(CONFIG.symbol, CONFIG.timeframe, 500);
+  console.log(`\n── Fetching market data from ${exchange.name} ───────────────\n`);
+  const candles = await fetchCandles(CONFIG.timeframe, 500);
   const closes = candles.map((c) => c.close);
   const price = closes[closes.length - 1];
   console.log(`  Current price: $${price.toFixed(2)}`);
@@ -538,9 +534,9 @@ async function run() {
 
   console.log(`  EMA(8):  $${ema8.toFixed(2)}`);
   console.log(`  VWAP:    $${vwap ? vwap.toFixed(2) : "N/A"}`);
-  console.log(`  RSI(3):  ${rsi3 ? rsi3.toFixed(2) : "N/A"}`);
+  console.log(`  RSI(3):  ${rsi3 !== null ? rsi3.toFixed(2) : "N/A"}`);
 
-  if (!vwap || !rsi3) {
+  if (!vwap || rsi3 === null) {
     console.log("\n⚠️  Not enough data to calculate indicators. Exiting.");
     return;
   }
@@ -559,7 +555,7 @@ async function run() {
 
   const logEntry = {
     timestamp: new Date().toISOString(),
-    symbol: CONFIG.symbol,
+    symbol: CONFIG.market.symbol,
     timeframe: CONFIG.timeframe,
     price,
     indicators: { ema8, vwap, rsi3 },
@@ -586,25 +582,20 @@ async function run() {
 
     if (CONFIG.paperTrading) {
       console.log(
-        `\n📋 PAPER TRADE — would buy ${CONFIG.symbol} ~$${tradeSize.toFixed(2)} at market`,
+        `\n📋 PAPER TRADE — would buy ${CONFIG.market.symbol} ~$${tradeSize.toFixed(2)} at market`,
       );
       console.log(`   (Set PAPER_TRADING=false in .env to place real orders)`);
       logEntry.orderPlaced = true;
       logEntry.orderId = `PAPER-${Date.now()}`;
     } else {
       console.log(
-        `\n🔴 PLACING LIVE ORDER — $${tradeSize.toFixed(2)} BUY ${CONFIG.symbol}`,
+        `\n🔴 PLACING LIVE ORDER — $${tradeSize.toFixed(2)} BUY ${CONFIG.market.symbol} on ${exchange.name}`,
       );
       try {
-        const order = await placeBitGetOrder(
-          CONFIG.symbol,
-          "buy",
-          tradeSize,
-          price,
-        );
+        const order = await placeBuyOrder(tradeSize, price);
         logEntry.orderPlaced = true;
-        logEntry.orderId = order.orderId;
-        console.log(`✅ ORDER PLACED — ${order.orderId}`);
+        logEntry.orderId = order.id;
+        console.log(`✅ ORDER PLACED — ${order.id}`);
       } catch (err) {
         console.log(`❌ ORDER FAILED — ${err.message}`);
         logEntry.error = err.message;

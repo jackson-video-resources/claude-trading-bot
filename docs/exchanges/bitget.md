@@ -1,7 +1,5 @@
 # BitGet — API Key Setup
 
-[Sign up for BitGet here](https://partner.bitget.com/bg/LewisJackson) — $1,000 bonus on your first deposit.
-
 ## What you'll get
 - API Key
 - Secret Key
@@ -43,16 +41,14 @@ Your **API Key** and **Secret Key** appear on screen after verification.
 ## Paste into your .env
 
 ```
-BITGET_API_KEY=your_api_key_here
-BITGET_SECRET_KEY=your_secret_key_here
-BITGET_PASSPHRASE=your_passphrase_here
+API_KEY=your_api_key_here
+API_SECRET=your_secret_key_here
+API_PASSPHRASE=your_passphrase_here
 ```
 
-Set `TRADE_MODE=spot` for spot trading or `TRADE_MODE=futures` for perpetuals.
+Set `EXCHANGE=bitget`. This bot trades spot only.
 
 ---
 
 ## Notes
 
-- BitGet is used in the video tutorial — the bot's default configuration is built for BitGet
-- If you're using a futures account, set `TRADE_MODE=futures` in your `.env`

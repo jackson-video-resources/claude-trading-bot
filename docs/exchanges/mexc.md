@@ -18,7 +18,7 @@
 - **Remark** — give it a name like `claude-trading`
 - **Permissions:**
   - **Read** — ON ✓
-  - **Spot Trading** — ON ✓ (or Futures Trading if using futures)
+  - **Spot Trading** — ON ✓
   - **Withdrawals** — **OFF** — never turn this on
 - **Bind IP** — ON ✓
   - Click **Add IP**
@@ -37,14 +37,14 @@ Your **API Key** and **Secret Key** appear on the confirmation screen.
 ## Paste into your .env
 
 ```
-BITGET_API_KEY=your_api_key_here
-BITGET_SECRET_KEY=your_secret_key_here
-BITGET_PASSPHRASE=
+API_KEY=your_api_key_here
+API_SECRET=your_secret_key_here
+API_PASSPHRASE=
 ```
 
-Leave `BITGET_PASSPHRASE` blank — MEXC doesn't use one.
+Leave `API_PASSPHRASE` blank — MEXC doesn't use one.
 
-Set `TRADE_MODE=spot` for spot trading or `TRADE_MODE=futures` for futures.
+Set `EXCHANGE=mexc`. This bot trades spot only.
 
 ---
 

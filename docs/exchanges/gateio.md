@@ -19,7 +19,7 @@
 - **Password** — enter your account password to confirm
 - **Permissions — set these carefully:**
   - **Read Only** — ON ✓
-  - **Spot Trade** — ON ✓ (or Futures if using futures)
+  - **Spot Trade** — ON ✓
   - **Withdrawal** — **OFF** — never turn this on
   - **Sub-account transfer** — OFF
 - **IP Whitelist** — ON ✓
@@ -39,14 +39,14 @@ Your **API Key** and **Secret Key** appear on screen.
 ## Paste into your .env
 
 ```
-BITGET_API_KEY=your_api_key_here
-BITGET_SECRET_KEY=your_secret_key_here
-BITGET_PASSPHRASE=
+API_KEY=your_api_key_here
+API_SECRET=your_secret_key_here
+API_PASSPHRASE=
 ```
 
-Leave `BITGET_PASSPHRASE` blank — Gate.io doesn't use one.
+Leave `API_PASSPHRASE` blank — Gate.io doesn't use one.
 
-Set `TRADE_MODE=spot` for spot trading or `TRADE_MODE=futures` for perpetuals.
+Set `EXCHANGE=gate`. This bot trades spot only.
 
 ---
 

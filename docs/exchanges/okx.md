@@ -39,12 +39,12 @@ Your **API Key** and **Secret Key** are displayed on screen.
 ## Paste into your .env
 
 ```
-BITGET_API_KEY=your_api_key_here
-BITGET_SECRET_KEY=your_secret_key_here
-BITGET_PASSPHRASE=your_passphrase_here
+API_KEY=your_api_key_here
+API_SECRET=your_secret_key_here
+API_PASSPHRASE=your_passphrase_here
 ```
 
-Set `TRADE_MODE=spot` for spot trading or `TRADE_MODE=futures` for perpetuals.
+Set `EXCHANGE=okx`. This bot trades spot only.
 
 ---
 

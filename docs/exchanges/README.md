@@ -1,32 +1,32 @@
-# API Key Setup — Top 10 Exchanges
+# API Key Setup Guides
 
-Step-by-step instructions for creating an API key on each exchange.
+Neutral, step-by-step references for creating an API key. They are listed alphabetically and no exchange is recommended. Use the one for your own exchange. If your exchange isn't here, any exchange the `ccxt` library supports for spot works: follow the same rules below and look up your exchange's own help pages.
 
-**Two rules that apply to every exchange:**
-- **Withdrawals: OFF** — your bot never needs this permission
-- **IP whitelist: ON** — your key only works from your machine
+**Rules that apply to every exchange:**
+- **Spot trading permission: ON**
+- **Withdrawals: OFF**: your bot never needs this permission
+- **IP whitelist: ON** if you know your IP, so your key only works from your machine
 
-Pick your exchange:
+Guides:
 
-1. [Binance](binance.md)
-2. [BitGet](bitget.md)
-3. [Bybit](bybit.md)
-4. [OKX](okx.md)
-5. [Coinbase Advanced](coinbase.md)
-6. [Kraken](kraken.md)
-7. [KuCoin](kucoin.md)
-8. [Gate.io](gateio.md)
-9. [MEXC](mexc.md)
-10. [Bitfinex](bitfinex.md)
+- [Binance](binance.md)
+- [Bitfinex](bitfinex.md)
+- [BitGet](bitget.md)
+- [Bybit](bybit.md)
+- [Coinbase Advanced](coinbase.md)
+- [Gate.io](gateio.md)
+- [Kraken](kraken.md)
+- [KuCoin](kucoin.md)
+- [MEXC](mexc.md)
+- [OKX](okx.md)
 
-Once you have your key, secret, and passphrase (not all exchanges use a passphrase — check your guide), paste them into your `.env` file:
+Once you have your key, secret and passphrase (not every exchange uses a passphrase, so check your guide), paste them into your `.env` file along with your exchange's `ccxt` id:
 
 ```
-BITGET_API_KEY=your_key_here
-BITGET_SECRET_KEY=your_secret_here
-BITGET_PASSPHRASE=your_passphrase_here
+EXCHANGE=your_exchange_id
+API_KEY=your_key_here
+API_SECRET=your_secret_here
+API_PASSPHRASE=your_passphrase_here
 ```
 
-Then update `TRADE_MODE` in `.env` to match your exchange account type:
-- `spot` — for regular spot trading accounts
-- `futures` — for perpetuals / futures accounts
+The bot trades spot only.
