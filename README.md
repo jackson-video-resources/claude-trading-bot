@@ -246,7 +246,7 @@ This prints total trades, volume, and fees paid.
 
 ## Safety
 
-The safety check conditions are not fixed — they come directly from your `rules.json`. If you build a strategy from a YouTube trader's transcripts using the Apify prompt, your safety check will reflect that trader's entry logic. If you use the example strategy, it reflects those conditions. They're yours, not a generic filter.
+The safety check conditions are written in `bot.js` (VWAP, EMA(8), RSI(3) and a 1.5% distance from VWAP). `rules.json` names the strategy and documents it; changing it alone does not change the checks, so a different strategy means editing `bot.js` too.
 
 Every condition in your `entry_rules` must pass before a trade goes through. One fails — nothing happens. The bot tells you exactly which condition failed and the actual value it saw.
 

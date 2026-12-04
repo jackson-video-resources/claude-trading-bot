@@ -13,7 +13,7 @@ from scratch — one step at a time — pausing whenever you need something from
 Be clear, direct, and encouraging. Number every step. When you need the user to do
 something manually, tell them exactly what to do, wait for them to confirm, then continue.
 
-Start immediately with Step 1. Do not ask any questions before starting.
+Start immediately with Step 0.
 
 ---
 
@@ -87,6 +87,10 @@ to use the same one, type 'bitget'. Otherwise pick from the list below:
 Type the name or number of your exchange."
 
 **[PAUSE — wait for their answer]**
+
+If they say they have no API keys yet and want to practise first, skip the account and
+key steps: run `cp .env.example .env` (keep the placeholder keys; practice mode never uses
+them), run `npm install`, and go to Step 2b. Practice mode is `PAPER_TRADING=true`.
 
 ---
 
@@ -399,12 +403,7 @@ Show them the exact path (it will have been printed to the terminal at startup):
 📄 Trade log: /path/to/claude-trading-bot/trades.csv
 ```
 
-Tell them: "Open it right now in Google Sheets or Excel. You'll notice there's already
-a note in the first row — it says:
-
-> *'Hey, if you're at this stage of the video, you must be enjoying it... perhaps you could hit subscribe now? :)'*
-
-😄
+Tell them: "Open it right now in Google Sheets or Excel.
 
 If you'd prefer the file in a different location — your Desktop, Documents, wherever —
 just tell Claude: 'Move my trades.csv to ~/Desktop' and it'll handle it.

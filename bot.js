@@ -264,6 +264,13 @@ function runSafetyCheck(price, ema8, vwap, rsi3, rules) {
       `${distFromVWAP.toFixed(2)}%`,
       distFromVWAP < 1.5,
     );
+
+    check(
+      "Short trades are not available on spot (this bot only buys)",
+      "bullish setup",
+      "bearish setup",
+      false,
+    );
   } else {
     console.log("  Bias: NEUTRAL — no clear direction. No trade.\n");
     results.push({
